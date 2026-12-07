@@ -1,18 +1,49 @@
+import logging
+import os
 from datetime import date
 from urllib.parse import urlencode
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.db import connection
 from django.db.models import Q
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
-from django.views.decorators.http import require_POST
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_GET, require_POST
 
 from . import services
 from .forms import FamiliaForm, MovimentacaoForm, PlantaoForm, ProdutoForm, VoluntarioForm
 from .models import Entrega, Familia, MovimentacaoEstoque, Plantao, Produto, Voluntario
 from .validators import normalizar_texto, somente_digitos
+
+logger = logging.getLogger(__name__)
+
+
+@never_cache
+@require_GET
+def saude(request):
+    """Verificação de saúde usada pelo Render e pelo monitoramento externo.
+
+    Responde 200 quando a aplicação e o banco de dados estão funcionando, e 503 caso contrário.
+    """
+    resposta = {
+        "status": "ok",
+        "banco": "ok",
+        "versao": os.environ.get("RENDER_GIT_COMMIT", "local")[:7],
+        "horario": timezone.now().isoformat(timespec="seconds"),
+    }
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT 1")
+            cursor.fetchone()
+    except Exception:
+        logger.exception("Verificação de saúde falhou: banco de dados indisponível")
+        resposta.update(status="erro", banco="indisponivel")
+        return JsonResponse(resposta, status=503)
+    return JsonResponse(resposta)
 
 
 def _anotar_entrega_do_mes(familias, hoje):

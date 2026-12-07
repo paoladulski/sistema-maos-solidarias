@@ -1,8 +1,9 @@
 from datetime import date, timedelta
 from io import StringIO
+from unittest import mock
 
 from django.contrib.auth import get_user_model
-from django.core.management import call_command
+from django.core.management import CommandError, call_command
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
@@ -234,9 +235,49 @@ class TelasTest(TestCase):
         self.assertEqual(resposta.status_code, 200)
 
 
+class SaudeTest(TestCase):
+    def test_saude_responde_sem_login(self):
+        resposta = self.client.get(reverse("saude"))
+        self.assertEqual(resposta.status_code, 200)
+        self.assertEqual(resposta.json()["status"], "ok")
+        self.assertEqual(resposta.json()["banco"], "ok")
+        self.assertIn("no-cache", resposta["Cache-Control"])
+
+    def test_saude_avisa_banco_fora_do_ar(self):
+        with mock.patch("atendimento.views.connection.cursor", side_effect=Exception("sem banco")):
+            with self.assertLogs("atendimento.views", level="ERROR"):
+                resposta = self.client.get(reverse("saude"))
+        self.assertEqual(resposta.status_code, 503)
+        self.assertEqual(resposta.json()["banco"], "indisponivel")
+
+    def test_pagina_404_amigavel(self):
+        resposta = self.client.get("/nao-existe/")
+        self.assertEqual(resposta.status_code, 404)
+        self.assertContains(resposta, "Página não encontrada", status_code=404)
+
+    def test_saude_aceita_so_get(self):
+        self.assertEqual(self.client.post(reverse("saude")).status_code, 405)
+
+
+@mock.patch.dict("os.environ", {"DEMO_SENHA": "senha-de-teste-123"})
 class DadosDeExemploTest(TestCase):
     def test_popular_exemplo(self):
         call_command("popular_exemplo", forcar=True, stdout=StringIO())
         self.assertEqual(Familia.objects.count(), 6)
         self.assertEqual(Entrega.objects.count(), 2)
         self.assertEqual(Plantao.objects.count(), 4)
+        self.assertTrue(self.client.login(username="voluntario", password="senha-de-teste-123"))
+
+    def test_se_vazio_nao_apaga_dados_existentes(self):
+        Familia.objects.create(nome_responsavel="Família real", cpf=CPF_A)
+        call_command("popular_exemplo", se_vazio=True, stdout=StringIO())
+        self.assertEqual(list(Familia.objects.values_list("nome_responsavel", flat=True)), ["Família real"])
+
+    def test_se_vazio_cria_dados_em_banco_novo(self):
+        call_command("popular_exemplo", se_vazio=True, stdout=StringIO())
+        self.assertEqual(Familia.objects.count(), 6)
+
+    def test_producao_sem_senha_definida_falha(self):
+        with mock.patch.dict("os.environ", {"DEMO_SENHA": ""}):
+            with self.assertRaises(CommandError):
+                call_command("popular_exemplo", forcar=True, stdout=StringIO())

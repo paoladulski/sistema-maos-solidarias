@@ -41,7 +41,7 @@ python manage.py runserver
 
 Acesse http://localhost:8000.
 
-O comando `popular_exemplo` **apaga os dados de atendimento** e cria dados fictícios para demonstração: 6 famílias, estoque, voluntários e o usuário `voluntario` com a senha `maos-solidarias-demo`. Essa senha serve só para testes locais e não deve ser usada em produção.
+O comando `popular_exemplo` **apaga os dados de atendimento** e cria dados fictícios para demonstração: 6 famílias, estoque, voluntários e o usuário `voluntario` com a senha `maos-solidarias-demo`. Essa senha serve só para testes locais. Em produção, a senha vem da variável `DEMO_SENHA`.
 
 Para criar um usuário de verdade, use o comando abaixo. A área administrativa do Django fica em `/admin/`.
 
@@ -57,7 +57,9 @@ python manage.py test
 
 Os testes cobrem a validação de CPF, a regra de uma cesta por mês, a baixa e a falta de estoque, os alertas de validade, os indicadores do mês e o funcionamento das telas. Eles rodam automaticamente no GitHub Actions a cada push e pull request.
 
-## Configuração para produção
+## Deploy e monitoramento
+
+A aplicação é publicada no Render, com PostgreSQL, a partir do `render.yaml`. A disponibilidade é monitorada por três camadas: o endpoint `/saude/`, a verificação de saúde do Render e um monitor externo no UptimeRobot, com alerta por e-mail. O passo a passo está em [docs/deploy-e-monitoramento.md](docs/deploy-e-monitoramento.md).
 
 Variáveis de ambiente:
 
@@ -65,8 +67,9 @@ Variáveis de ambiente:
 | --- | --- |
 | `DJANGO_DEBUG` | `0` em produção |
 | `DJANGO_SECRET_KEY` | chave secreta, obrigatória com DEBUG desligado |
-| `DJANGO_ALLOWED_HOSTS` | domínios permitidos, separados por vírgula |
-| `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_HOST`, `POSTGRES_PORT` | conexão com o PostgreSQL. Sem `POSTGRES_DB`, o sistema usa SQLite |
+| `DJANGO_ALLOWED_HOSTS` | domínios permitidos, separados por vírgula (no Render, o domínio é liberado sozinho) |
+| `DATABASE_URL` | conexão com o PostgreSQL. Alternativa: `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_HOST` e `POSTGRES_PORT`. Sem nenhuma delas, o sistema usa SQLite |
+| `DEMO_SENHA` | senha do usuário de demonstração em produção |
 
 ## Estrutura
 
@@ -80,5 +83,7 @@ atendimento/
   templates/          páginas HTML
   static/             CSS e JavaScript de acessibilidade
   tests.py            testes automatizados
-docs/                 requisitos e arquitetura
+docs/                 requisitos, arquitetura, deploy e monitoramento
+render.yaml           configuração do deploy no Render
+build.sh              script de build do deploy
 ```

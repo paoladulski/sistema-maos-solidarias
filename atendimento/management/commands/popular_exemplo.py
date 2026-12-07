@@ -2,8 +2,12 @@
 
 Uso: python manage.py popular_exemplo
 As datas são relativas ao dia de hoje, para o painel sempre ter algo a mostrar.
+
+Em produção, a senha do usuário de demonstração vem da variável DEMO_SENHA, e
+--se-vazio faz o comando não fazer nada se já houver famílias cadastradas.
 """
 
+import os
 from datetime import timedelta
 
 from django.conf import settings
@@ -65,11 +69,22 @@ class Command(BaseCommand):
             "--forcar", action="store_true",
             help="Permite rodar com DEBUG desligado (apaga os dados existentes!).",
         )
+        parser.add_argument(
+            "--se-vazio", action="store_true",
+            help="Só cria os dados se ainda não houver nenhuma família cadastrada.",
+        )
 
     @transaction.atomic
-    def handle(self, *args, forcar=False, **options):
-        if not settings.DEBUG and not forcar:
+    def handle(self, *args, forcar=False, se_vazio=False, **options):
+        if se_vazio and Familia.objects.exists():
+            self.stdout.write("Já existem famílias cadastradas; nada foi alterado.")
+            return
+        if not settings.DEBUG and not (forcar or se_vazio):
             raise CommandError("DEBUG está desligado. Use --forcar se tiver certeza.")
+
+        senha = os.environ.get("DEMO_SENHA") or (SENHA_DEMO if settings.DEBUG else "")
+        if not senha:
+            raise CommandError("Defina a variável DEMO_SENHA para criar o usuário de demonstração.")
 
         hoje = timezone.localdate()
 
@@ -84,7 +99,7 @@ class Command(BaseCommand):
         usuario, _ = User.objects.get_or_create(
             username=USUARIO_DEMO, defaults={"first_name": "Voluntário", "last_name": "Demo"}
         )
-        usuario.set_password(SENHA_DEMO)
+        usuario.set_password(senha)
         usuario.save()
 
         familias = [
@@ -116,5 +131,5 @@ class Command(BaseCommand):
 
         self.stdout.write(self.style.SUCCESS(
             f"Dados de exemplo criados. Entre com o usuário '{USUARIO_DEMO}' "
-            "e a senha de demonstração descrita no README."
+            "e a senha de demonstração (README ou variável DEMO_SENHA)."
         ))
