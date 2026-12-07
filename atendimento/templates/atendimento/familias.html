@@ -1,0 +1,63 @@
+{% extends "atendimento/base.html" %}
+{% load atendimento_tags %}
+{% block titulo %}Famílias{% endblock %}
+{% block conteudo %}
+<h1>Famílias</h1>
+
+<form class="busca" method="get" action="{% url 'familias' %}" role="search">
+  <label for="busca">Buscar por nome ou CPF</label>
+  <div class="busca__linha">
+    <input type="search" id="busca" name="q" value="{{ busca }}" autocomplete="off">
+    <button type="submit" class="botao botao--primario">Buscar</button>
+  </div>
+</form>
+
+<section class="cartao" aria-labelledby="titulo-resultado">
+  <h2 id="titulo-resultado">
+    {% if busca %}
+      {{ familias|length }} família{{ familias|length|pluralize:"s" }} encontrada{{ familias|length|pluralize:"s" }}
+    {% else %}
+      {{ familias|length }} família{{ familias|length|pluralize:"s" }} cadastrada{{ familias|length|pluralize:"s" }}
+    {% endif %}
+  </h2>
+  {% if familias %}
+    <ul class="lista">
+      {% for familia in familias %}
+        <li class="familia">
+          <p class="familia__nome">{{ familia.nome_responsavel }}</p>
+          <p class="familia__dados">
+            CPF {{ familia.cpf_formatado }} · {{ familia.pessoas }} pessoa{{ familia.pessoas|pluralize:"s" }}{% if familia.telefone %} · {{ familia.telefone }}{% endif %}
+          </p>
+          {% if familia.entrega_mes %}
+            <span class="selo selo--sucesso"><span aria-hidden="true">✔</span> Já retirou em {{ familia.entrega_mes.data|date:"d/m/Y" }}</span>
+            <button type="button" class="botao botao--primario" disabled>Registrar entrega</button>
+          {% else %}
+            <span class="selo selo--neutro">Ainda não retirou neste mês</span>
+            <form method="post" action="{% url 'registrar_entrega' familia.pk %}">
+              {% csrf_token %}
+              <input type="hidden" name="q" value="{{ busca }}">
+              <button type="submit" class="botao botao--primario">Registrar entrega<span class="visualmente-oculto"> para {{ familia.nome_responsavel }}</span></button>
+            </form>
+          {% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  {% elif busca %}
+    <p class="vazio">Nenhuma família encontrada para “{{ busca }}”. Confira a grafia ou cadastre a família abaixo.</p>
+  {% else %}
+    <p class="vazio">Nenhuma família cadastrada ainda.</p>
+  {% endif %}
+</section>
+
+<section class="cartao" aria-labelledby="titulo-cadastro">
+  <h2 id="titulo-cadastro">Cadastrar nova família</h2>
+  <form method="post" action="{% url 'familias' %}" novalidate>
+    {% csrf_token %}
+    {% campo form.nome_responsavel %}
+    {% campo form.cpf %}
+    {% campo form.telefone %}
+    {% campo form.pessoas %}
+    <button type="submit" class="botao botao--primario botao--largo">Salvar cadastro</button>
+  </form>
+</section>
+{% endblock %}

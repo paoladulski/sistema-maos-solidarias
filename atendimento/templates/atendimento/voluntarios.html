@@ -1,0 +1,70 @@
+{% extends "atendimento/base.html" %}
+{% load atendimento_tags %}
+{% block titulo %}Voluntários{% endblock %}
+{% block conteudo %}
+<h1>Voluntários</h1>
+
+<section class="cartao" aria-labelledby="titulo-escala">
+  <h2 id="titulo-escala">Escala de plantões</h2>
+  {% if plantoes %}
+    <ul class="lista">
+      {% for plantao in plantoes %}
+        <li class="lista__acao">
+          <p><strong>{{ plantao.data|date:"d/m/Y" }}</strong>, {{ plantao.get_turno_display }}: {{ plantao.voluntario }}</p>
+          <form method="post" action="{% url 'remover_plantao' plantao.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="link-botao">Remover<span class="visualmente-oculto"> plantão de {{ plantao.voluntario }} em {{ plantao.data|date:"d/m/Y" }}</span></button>
+          </form>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="vazio">Nenhum plantão agendado.</p>
+  {% endif %}
+</section>
+
+<div class="colunas">
+  <section class="cartao" aria-labelledby="titulo-agendar">
+    <h2 id="titulo-agendar">Agendar plantão</h2>
+    {% if voluntarios %}
+      <form method="post" novalidate>
+        {% csrf_token %}
+        <input type="hidden" name="acao" value="plantao">
+        {% if plantao_form.non_field_errors %}
+          <div class="erro-campo" role="alert">{% for erro in plantao_form.non_field_errors %}<p><span aria-hidden="true">⚠</span> {{ erro }}</p>{% endfor %}</div>
+        {% endif %}
+        {% campo plantao_form.voluntario %}
+        {% campo plantao_form.data %}
+        {% campo plantao_form.turno %}
+        <button type="submit" class="botao botao--primario botao--largo">Agendar</button>
+      </form>
+    {% else %}
+      <p class="vazio">Cadastre um voluntário para montar a escala.</p>
+    {% endif %}
+  </section>
+
+  <section class="cartao" aria-labelledby="titulo-novo-voluntario">
+    <h2 id="titulo-novo-voluntario">Cadastrar voluntário</h2>
+    <form method="post" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="acao" value="voluntario">
+      {% campo voluntario_form.nome %}
+      {% campo voluntario_form.telefone %}
+      <button type="submit" class="botao botao--primario botao--largo">Salvar voluntário</button>
+    </form>
+  </section>
+</div>
+
+<section class="cartao" aria-labelledby="titulo-equipe">
+  <h2 id="titulo-equipe">Equipe ({{ voluntarios|length }})</h2>
+  {% if voluntarios %}
+    <ul class="lista">
+      {% for voluntario in voluntarios %}
+        <li><strong>{{ voluntario.nome }}</strong>{% if voluntario.telefone %} · {{ voluntario.telefone }}{% endif %}</li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="vazio">Nenhum voluntário cadastrado.</p>
+  {% endif %}
+</section>
+{% endblock %}

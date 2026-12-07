@@ -19,3 +19,7 @@ db.sqlite3
 
 # Arquivos temporarios
 *.log
+
+# Arquivos estaticos coletados
+staticfiles/
+.coverage

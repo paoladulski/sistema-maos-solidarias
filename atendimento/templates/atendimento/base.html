@@ -1,0 +1,76 @@
+{% load static %}<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}Mãos Solidárias{% endblock %} · Mãos Solidárias</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🤝</text></svg>">
+  <script>
+    /* Aplica as preferências de leitura antes de desenhar a página, sem "piscar". */
+    (function () {
+      try {
+        var nivel = localStorage.getItem("ms-fonte");
+        if (nivel) document.documentElement.dataset.fonte = nivel;
+        if (localStorage.getItem("ms-contraste") === "1") document.documentElement.classList.add("alto-contraste");
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="{% static 'atendimento/estilo.css' %}">
+  <script src="{% static 'atendimento/acessibilidade.js' %}" defer></script>
+</head>
+<body>
+  <a class="pular" href="#conteudo">Pular para o conteúdo</a>
+
+  <header class="topo">
+    <div class="topo__marca">
+      <span class="topo__logo" aria-hidden="true">🤝</span>
+      <div>
+        <p class="topo__nome">Mãos Solidárias</p>
+        <p class="topo__local">Jardim Esperança</p>
+      </div>
+      {% if user.is_authenticated %}
+        <form class="topo__sair" method="post" action="{% url 'logout' %}">
+          {% csrf_token %}
+          <button type="submit" class="link-botao">Sair</button>
+        </form>
+      {% endif %}
+    </div>
+    <div class="topo__acessibilidade" role="group" aria-label="Preferências de leitura">
+      <button type="button" class="botao botao--contorno" data-fonte="menos" aria-label="Diminuir o tamanho do texto">A−</button>
+      <button type="button" class="botao botao--contorno" data-fonte="mais" aria-label="Aumentar o tamanho do texto">A+</button>
+      <button type="button" class="botao botao--contorno" data-contraste aria-pressed="false">Alto contraste</button>
+    </div>
+  </header>
+
+  {% if user.is_authenticated %}
+    <nav class="abas" aria-label="Seções do sistema">
+      <ul>
+        <li><a href="{% url 'painel' %}"{% if aba == 'painel' %} aria-current="page"{% endif %}>Painel</a></li>
+        <li><a href="{% url 'familias' %}"{% if aba == 'familias' %} aria-current="page"{% endif %}>Famílias</a></li>
+        <li><a href="{% url 'estoque' %}"{% if aba == 'estoque' %} aria-current="page"{% endif %}>Estoque</a></li>
+        <li><a href="{% url 'voluntarios' %}"{% if aba == 'voluntarios' %} aria-current="page"{% endif %}>Voluntários</a></li>
+        <li><a href="{% url 'relatorios' %}"{% if aba == 'relatorios' %} aria-current="page"{% endif %}>Relatórios</a></li>
+      </ul>
+    </nav>
+  {% endif %}
+
+  <main id="conteudo" class="conteudo" tabindex="-1">
+    {% if messages %}
+      <div class="mensagens" role="status" aria-live="polite">
+        {% for mensagem in messages %}
+          <div class="aviso aviso--{% if mensagem.level_tag == 'error' %}erro{% else %}{{ mensagem.level_tag }}{% endif %}">
+            <span aria-hidden="true">{% if mensagem.level_tag == 'error' %}✖{% else %}✔{% endif %}</span>
+            <p>{% if mensagem.level_tag == 'error' %}<span class="visualmente-oculto">Erro: </span>{% endif %}{{ mensagem }}</p>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    {% block conteudo %}{% endblock %}
+  </main>
+
+  <footer class="rodape">
+    <p>MVP alinhado ao ODS 2 (Fome Zero e Agricultura Sustentável), meta 2.1.</p>
+  </footer>
+</body>
+</html>

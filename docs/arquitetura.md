@@ -2,32 +2,33 @@
 
 ## 1. Visão geral
 
-O projeto prevê o desenvolvimento de um sistema web para organizar o cadastro de famílias, as entregas de cestas básicas e o estoque de alimentos.
+O projeto é um sistema web para organizar o cadastro de famílias, as entregas de cestas básicas e o estoque de alimentos.
 
 ## 2. Arquitetura escolhida
 
-Será utilizada uma arquitetura monolítica, organizada em três camadas:
+É utilizada uma arquitetura monolítica, organizada em três camadas:
 
 - Apresentação: telas e formulários utilizados pelos voluntários.
 - Regras de negócio: validação dos cadastros, entregas e estoque.
 - Persistência: armazenamento das informações no banco de dados.
 
-## 3. Tecnologias previstas
+## 3. Tecnologias utilizadas
 
 - Python 3.12
 - Django 5.2 LTS
-- HTML5 e CSS3
-- Bootstrap 5.3
-- PostgreSQL
+- HTML5, CSS3 e JavaScript, com CSS próprio. O Bootstrap foi dispensado para manter a interface leve e ter controle total do alto contraste e do tamanho do texto.
+- PostgreSQL em produção e SQLite em desenvolvimento
 
 ## 4. Organização dos dados
 
-O sistema terá quatro entidades principais:
+O sistema tem seis entidades:
 
 - Família: informações necessárias ao atendimento.
 - Entrega: registro das cestas distribuídas.
-- Produto: alimentos disponíveis no estoque.
+- Produto: alimentos disponíveis no estoque, com validade e quantidade usada em cada cesta.
 - Movimentação de Estoque: entradas e saídas de produtos.
+- Voluntário: pessoas da equipe.
+- Plantão: escala de voluntários por dia e turno.
 
 ## 5. Regras principais
 

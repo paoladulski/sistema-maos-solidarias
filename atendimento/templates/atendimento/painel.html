@@ -1,0 +1,48 @@
+{% extends "atendimento/base.html" %}
+{% load atendimento_tags %}
+{% block titulo %}Painel{% endblock %}
+{% block conteudo %}
+<h1>Painel de {{ hoje|date:"m/Y" }}</h1>
+
+<section class="cartao" aria-label="Resumo do mês">
+  <ul class="indicadores">
+    <li class="indicador"><strong>{{ resumo.familias_atendidas }}</strong> famílias atendidas</li>
+    <li class="indicador"><strong>{{ resumo.cestas_distribuidas }}</strong> cestas distribuídas</li>
+    <li class="indicador"><strong>{{ resumo.familias_sem_retirar }}</strong> famílias ainda sem retirar</li>
+    <li class="indicador"><strong>{{ resumo.pessoas_beneficiadas }}</strong> pessoas beneficiadas</li>
+  </ul>
+</section>
+
+<div class="colunas">
+  <section class="cartao" aria-labelledby="titulo-validade">
+    <h2 id="titulo-validade">Estoque: atenção à validade</h2>
+    {% if alertas_validade %}
+      <ul class="lista">
+        {% for produto in alertas_validade %}
+          <li>
+            <p><strong>{{ produto.nome }}</strong> ({{ produto.quantidade }} {{ produto.unidade }})</p>
+            {% selo_validade produto hoje %}
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="vazio">Nenhum produto vencido ou perto de vencer.</p>
+    {% endif %}
+  </section>
+
+  <section class="cartao" aria-labelledby="titulo-voluntarios">
+    <h2 id="titulo-voluntarios">Próximos voluntários</h2>
+    {% if plantoes %}
+      <ul class="lista">
+        {% for plantao in plantoes %}
+          <li><strong>{{ plantao.data|date:"d/m/Y" }}</strong>, {{ plantao.get_turno_display }}: {{ plantao.voluntario }}</li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="vazio">Nenhum plantão agendado. <a href="{% url 'voluntarios' %}">Agendar plantão</a></p>
+    {% endif %}
+  </section>
+</div>
+
+<a class="botao botao--primario" href="{% url 'familias' %}#busca">Registrar entrega</a>
+{% endblock %}

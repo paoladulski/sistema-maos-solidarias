@@ -1,0 +1,74 @@
+{% extends "atendimento/base.html" %}
+{% load atendimento_tags %}
+{% block titulo %}Estoque{% endblock %}
+{% block conteudo %}
+<h1>Estoque</h1>
+
+<section class="cartao" aria-labelledby="titulo-produtos">
+  <h2 id="titulo-produtos">Produtos em estoque</h2>
+  {% if produtos %}
+    <ul class="lista">
+      {% for produto in produtos %}
+        <li>
+          <p><strong>{{ produto.nome }}</strong> ({{ produto.quantidade }} {{ produto.unidade }})</p>
+          <p class="detalhe">
+            {% if produto.quantidade_por_cesta %}Entra na cesta: {{ produto.quantidade_por_cesta }} {{ produto.unidade }} por cesta{% else %}Não entra na cesta{% endif %}
+          </p>
+          {% selo_validade produto hoje %}
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="vazio">Nenhum produto cadastrado ainda.</p>
+  {% endif %}
+</section>
+
+<div class="colunas">
+  <section class="cartao" aria-labelledby="titulo-movimentacao">
+    <h2 id="titulo-movimentacao">Registrar entrada ou saída</h2>
+    {% if produtos %}
+      <form method="post" novalidate>
+        {% csrf_token %}
+        <input type="hidden" name="acao" value="movimentacao">
+        {% campo mov_form.produto %}
+        {% campo mov_form.tipo %}
+        {% campo mov_form.quantidade %}
+        {% campo mov_form.motivo %}
+        <button type="submit" class="botao botao--primario botao--largo">Registrar movimentação</button>
+      </form>
+    {% else %}
+      <p class="vazio">Cadastre um produto para registrar movimentações.</p>
+    {% endif %}
+  </section>
+
+  <section class="cartao" aria-labelledby="titulo-novo-produto">
+    <h2 id="titulo-novo-produto">Cadastrar produto</h2>
+    <form method="post" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="acao" value="produto">
+      {% campo produto_form.nome %}
+      {% campo produto_form.unidade %}
+      {% campo produto_form.quantidade %}
+      {% campo produto_form.validade %}
+      {% campo produto_form.quantidade_por_cesta %}
+      <button type="submit" class="botao botao--primario botao--largo">Salvar produto</button>
+    </form>
+  </section>
+</div>
+
+<section class="cartao" aria-labelledby="titulo-historico">
+  <h2 id="titulo-historico">Últimas movimentações</h2>
+  {% if movimentacoes %}
+    <ul class="lista">
+      {% for mov in movimentacoes %}
+        <li>
+          <p><strong>{{ mov.get_tipo_display }}</strong>: {{ mov.quantidade }} {{ mov.produto.unidade }} de {{ mov.produto }}</p>
+          <p class="detalhe">{{ mov.data|date:"d/m/Y H:i" }}{% if mov.motivo %} · {{ mov.motivo }}{% endif %}</p>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="vazio">Nenhuma movimentação registrada.</p>
+  {% endif %}
+</section>
+{% endblock %}

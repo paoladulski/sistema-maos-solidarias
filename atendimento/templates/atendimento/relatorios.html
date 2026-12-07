@@ -1,0 +1,60 @@
+{% extends "atendimento/base.html" %}
+{% block titulo %}Relatórios{% endblock %}
+{% block conteudo %}
+<h1>Relatório de {{ referencia|date:"m/Y" }}</h1>
+
+<form class="busca nao-imprimir" method="get">
+  <label for="mes">Mês de referência</label>
+  <div class="busca__linha">
+    <input type="month" id="mes" name="mes" value="{{ referencia|date:'Y-m' }}">
+    <button type="submit" class="botao botao--primario">Ver</button>
+  </div>
+</form>
+
+<section class="cartao" aria-label="Resumo do mês">
+  <ul class="indicadores">
+    <li class="indicador"><strong>{{ resumo.familias_atendidas }}</strong> famílias atendidas</li>
+    <li class="indicador"><strong>{{ resumo.cestas_distribuidas }}</strong> cestas distribuídas</li>
+    <li class="indicador"><strong>{{ resumo.familias_sem_retirar }}</strong> famílias sem retirar</li>
+    <li class="indicador"><strong>{{ resumo.pessoas_beneficiadas }}</strong> pessoas beneficiadas</li>
+  </ul>
+</section>
+
+<section class="cartao" aria-labelledby="titulo-entregas">
+  <h2 id="titulo-entregas">Entregas do mês</h2>
+  {% if entregas %}
+    <div class="tabela-rolagem">
+      <table>
+        <thead><tr><th scope="col">Data</th><th scope="col">Família</th><th scope="col">Pessoas</th><th scope="col">Registrado por</th></tr></thead>
+        <tbody>
+          {% for entrega in entregas %}
+            <tr>
+              <td>{{ entrega.data|date:"d/m/Y" }}</td>
+              <td>{{ entrega.familia }}</td>
+              <td>{{ entrega.familia.pessoas }}</td>
+              <td>{{ entrega.registrado_por.get_full_name|default:entrega.registrado_por.username|default:"—" }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="vazio">Nenhuma entrega registrada neste mês.</p>
+  {% endif %}
+</section>
+
+<section class="cartao" aria-labelledby="titulo-pendentes">
+  <h2 id="titulo-pendentes">Famílias que ainda não retiraram</h2>
+  {% if sem_retirar %}
+    <ul class="lista">
+      {% for familia in sem_retirar %}
+        <li><strong>{{ familia.nome_responsavel }}</strong> · {{ familia.pessoas }} pessoa{{ familia.pessoas|pluralize:"s" }}{% if familia.telefone %} · {{ familia.telefone }}{% endif %}</li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="vazio">Todas as famílias cadastradas retiraram a cesta neste mês.</p>
+  {% endif %}
+</section>
+
+<button type="button" class="botao botao--contorno nao-imprimir" onclick="window.print()">Imprimir relatório</button>
+{% endblock %}
