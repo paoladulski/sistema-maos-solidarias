@@ -1,0 +1,115 @@
+name: Monitoramento de disponibilidade
+
+# Verifica periodicamente se o sistema em produção está no ar.
+# DOWN: o job falha (o GitHub envia e-mail) e uma issue de incidente é aberta.
+# UP de novo: a issue recebe um comentário e é fechada automaticamente.
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'   # a cada 15 minutos (o GitHub pode atrasar alguns minutos)
+  workflow_dispatch:          # permite rodar manualmente pela aba Actions
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: monitoramento
+  cancel-in-progress: false
+
+env:
+  URL_SAUDE: https://maos-solidarias-95ro.onrender.com/saude/
+  TITULO_INCIDENTE: '🔴 Sistema fora do ar (monitoramento automático)'
+
+jobs:
+  verificar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+
+    steps:
+      - name: Verificar /saude/
+        id: saude
+        run: |
+          # Até 4 tentativas: o plano gratuito do Render pode levar ~1 min para "acordar".
+          ok=false
+          for tentativa in 1 2 3 4; do
+            codigo=$(curl -s -o resposta.json -w '%{http_code}' -m 90 "$URL_SAUDE") || true
+            corpo=$(head -c 500 resposta.json 2>/dev/null || true)
+            echo "Tentativa $tentativa: HTTP $codigo $corpo"
+            if [ "$codigo" = "200" ] && grep -q '"status": "ok"' resposta.json; then
+              ok=true
+              break
+            fi
+            [ "$tentativa" -lt 4 ] && sleep 30
+          done
+          echo "ok=$ok" >> "$GITHUB_OUTPUT"
+          echo "codigo=$codigo" >> "$GITHUB_OUTPUT"
+          {
+            echo 'corpo<<FIM'
+            echo "$corpo"
+            echo 'FIM'
+          } >> "$GITHUB_OUTPUT"
+          if [ "$ok" = "true" ]; then
+            echo "### 🟢 UP: sistema no ar" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "### 🔴 DOWN: sistema fora do ar (HTTP $codigo)" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          echo "Resposta: \`$corpo\`" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Registrar incidente (DOWN)
+        if: steps.saude.outputs.ok != 'true'
+        uses: actions/github-script@v7
+        env:
+          CODIGO: ${{ steps.saude.outputs.codigo }}
+          CORPO: ${{ steps.saude.outputs.corpo }}
+        with:
+          script: |
+            const titulo = process.env.TITULO_INCIDENTE;
+            const { data: abertas } = await github.rest.issues.listForRepo({
+              ...context.repo, state: 'open', per_page: 100,
+            });
+            const existente = abertas.find(i => i.title === titulo);
+            const execucao = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            const detalhe = [
+              `**Horário (UTC):** ${new Date().toISOString()}`,
+              `**Endereço verificado:** ${process.env.URL_SAUDE}`,
+              `**Resposta:** HTTP ${process.env.CODIGO || 'sem resposta'}`,
+              '```', process.env.CORPO || '(vazio)', '```',
+              `**Execução:** ${execucao}`,
+            ].join('\n');
+            if (existente) {
+              await github.rest.issues.createComment({
+                ...context.repo, issue_number: existente.number,
+                body: `Ainda fora do ar.\n\n${detalhe}`,
+              });
+            } else {
+              await github.rest.issues.create({
+                ...context.repo, title: titulo,
+                body: `O monitoramento detectou que o sistema está **fora do ar (DOWN)**.\n\n${detalhe}\n\nEsta issue será fechada automaticamente quando o sistema voltar.`,
+              });
+            }
+
+      - name: Encerrar incidente (UP)
+        if: steps.saude.outputs.ok == 'true'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const titulo = process.env.TITULO_INCIDENTE;
+            const { data: abertas } = await github.rest.issues.listForRepo({
+              ...context.repo, state: 'open', per_page: 100,
+            });
+            for (const issue of abertas.filter(i => i.title === titulo)) {
+              await github.rest.issues.createComment({
+                ...context.repo, issue_number: issue.number,
+                body: `🟢 Sistema de volta ao ar (UP) em ${new Date().toISOString()} (UTC).`,
+              });
+              await github.rest.issues.update({
+                ...context.repo, issue_number: issue.number, state: 'closed',
+              });
+            }
+
+      - name: Falhar o job quando DOWN (dispara o e-mail do GitHub)
+        if: steps.saude.outputs.ok != 'true'
+        run: |
+          echo "::error::Sistema fora do ar: HTTP ${{ steps.saude.outputs.codigo }}"
+          exit 1

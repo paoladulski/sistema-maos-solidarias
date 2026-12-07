@@ -47,7 +47,7 @@ Depois disso, cada push na `main` publica uma nova versão automaticamente.
 
 ## 3. Monitoramento
 
-O monitoramento tem três camadas, que se complementam.
+O monitoramento tem quatro camadas, que se complementam.
 
 ### 3.1 Endpoint de saúde: `/saude/`
 
@@ -83,7 +83,22 @@ Detecta quedas (downtime) vistas de fora, como um usuário veria, e avisa por e-
 
 Resultado: em até 5 minutos após uma queda, chega um e-mail de alerta, e outro quando o sistema volta. O painel do UptimeRobot guarda o histórico de disponibilidade (uptime %) e o tempo de resposta.
 
-### 3.4 Registros (logs)
+### 3.4 Monitor agendado no GitHub Actions
+
+O workflow `.github/workflows/monitoramento.yml` roda **a cada 15 minutos** no próprio repositório e também pode ser disparado manualmente, pelo botão **Run workflow** na aba **Actions**. Ele:
+
+1. acessa `/saude/`, com até 4 tentativas para dar tempo de o plano gratuito "acordar", e exige HTTP 200 com `"status": "ok"`;
+2. **se o sistema estiver fora do ar (DOWN):**
+   - abre a issue **"🔴 Sistema fora do ar (monitoramento automático)"**, com o horário, o código HTTP e a resposta recebida;
+   - se a issue já estiver aberta, acrescenta um comentário;
+   - marca a execução como falha (❌), e o GitHub envia um e-mail de aviso;
+3. **quando o sistema volta (UP):** comenta na issue e a fecha automaticamente.
+
+Assim, a aba **Actions** guarda o histórico de cada verificação (✅ ou ❌), e as **Issues** funcionam como registro de incidentes, com início e fim de cada queda.
+
+O agendamento do GitHub pode atrasar alguns minutos em horários de pico. Além disso, o GitHub pausa workflows agendados depois de 60 dias sem commits no repositório. Por isso, ele complementa o UptimeRobot em vez de substituí-lo.
+
+### 3.5 Registros (logs)
 
 Os logs da aplicação vão para a saída padrão e aparecem na aba **Logs** do serviço no Render. Isso inclui cada requisição (formato do gunicorn), os erros da aplicação e as falhas da verificação de saúde.
 
@@ -92,3 +107,4 @@ Os logs da aplicação vão para a saída padrão e aparecem na aba **Logs** do 
 1. Abrir `https://<endereço-do-render>/saude/` e ver `"status": "ok"`.
 2. Abrir o endereço principal e entrar com o usuário `voluntario` e a `DEMO_SENHA` definida.
 3. No UptimeRobot, o monitor deve aparecer como **Up**, em verde.
+4. Na aba **Actions** do GitHub, as execuções de "Monitoramento de disponibilidade" devem aparecer com ✅.

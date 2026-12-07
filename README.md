@@ -59,7 +59,7 @@ Os testes cobrem a validação de CPF, a regra de uma cesta por mês, a baixa e 
 
 ## Deploy e monitoramento
 
-A aplicação é publicada no Render, com PostgreSQL, a partir do `render.yaml`. A disponibilidade é monitorada por três camadas: o endpoint `/saude/`, a verificação de saúde do Render e um monitor externo no UptimeRobot, com alerta por e-mail. O passo a passo está em [docs/deploy-e-monitoramento.md](docs/deploy-e-monitoramento.md).
+A aplicação é publicada no Render, com PostgreSQL, a partir do `render.yaml`. A disponibilidade é monitorada pelo endpoint `/saude/`, pela verificação de saúde do Render, por um monitor externo no UptimeRobot e por um workflow agendado no GitHub Actions. Esse workflow abre uma issue de incidente quando o sistema cai e a fecha quando ele volta. O passo a passo está em [docs/deploy-e-monitoramento.md](docs/deploy-e-monitoramento.md).
 
 Variáveis de ambiente:
 
