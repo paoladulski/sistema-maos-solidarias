@@ -96,7 +96,7 @@ O workflow `.github/workflows/monitoramento.yml` roda **a cada 15 minutos** no p
 
 Assim, a aba **Actions** guarda o histórico de cada verificação (✅ ou ❌), e as **Issues** funcionam como registro de incidentes, com início e fim de cada queda.
 
-O agendamento do GitHub pode atrasar alguns minutos em horários de pico. Além disso, o GitHub pausa workflows agendados depois de 60 dias sem commits no repositório. Por isso, ele complementa o UptimeRobot em vez de substituí-lo.
+O agendamento usa os minutos 7, 22, 37 e 52 de cada hora, porque os minutos "redondos" (0, 15, 30 e 45) ficam sobrecarregados no GitHub. Mesmo assim, as execuções agendadas podem atrasar ou ser puladas em horários de pico. Além disso, o GitHub pausa workflows agendados depois de 60 dias sem commits no repositório. Por isso, ele complementa o UptimeRobot em vez de substituí-lo.
 
 ### 3.5 Registros (logs)
 

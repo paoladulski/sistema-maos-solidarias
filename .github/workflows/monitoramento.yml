@@ -6,7 +6,9 @@ name: Monitoramento de disponibilidade
 
 on:
   schedule:
-    - cron: '*/15 * * * *'   # a cada 15 minutos (o GitHub pode atrasar alguns minutos)
+    # A cada 15 minutos, em minutos "quebrados": os minutos 0, 15, 30 e 45
+    # ficam sobrecarregados no GitHub e as execuções atrasam ou são puladas.
+    - cron: '7,22,37,52 * * * *'
   workflow_dispatch:          # permite rodar manualmente pela aba Actions
 
 permissions:
